@@ -1,5 +1,5 @@
-import 'package:ditonton/common/exception.dart';
-import 'package:ditonton/data/datasources/tv_local_data_source.dart';
+import 'package:core/common/exception.dart';
+import 'package:tv/data/datasources/tv_local_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 
@@ -18,7 +18,7 @@ void main() {
   group('save TV watchlist', () {
     test('should return success message when insert to database is success',
             () async {
-          when(mockDatabaseHelper.insertTvWatchlist(testTvTable))
+              when(mockDatabaseHelper.insertTvWatchlist(testTvTable.toJson()))
               .thenAnswer((_) async => 1);
           final result = await dataSource.insertTvWatchlist(testTvTable);
           expect(result, 'Added to Watchlist');
@@ -26,7 +26,7 @@ void main() {
 
     test('should throw DatabaseException when insert to database is failed',
             () async {
-          when(mockDatabaseHelper.insertTvWatchlist(testTvTable))
+              when(mockDatabaseHelper.insertTvWatchlist(testTvTable.toJson()))
               .thenThrow(Exception());
           final call = dataSource.insertTvWatchlist(testTvTable);
           expect(() => call, throwsA(isA<DatabaseException>()));
@@ -36,7 +36,7 @@ void main() {
   group('remove TV watchlist', () {
     test('should return success message when remove from database is success',
             () async {
-          when(mockDatabaseHelper.removeTvWatchlist(testTvTable))
+              when(mockDatabaseHelper.removeTvWatchlist(testTvTable.id))
               .thenAnswer((_) async => 1);
           final result = await dataSource.removeTvWatchlist(testTvTable);
           expect(result, 'Removed from Watchlist');
@@ -44,7 +44,7 @@ void main() {
 
     test('should throw DatabaseException when remove from database is failed',
             () async {
-          when(mockDatabaseHelper.removeTvWatchlist(testTvTable))
+              when(mockDatabaseHelper.removeTvWatchlist(testTvTable.id))
               .thenThrow(Exception());
           final call = dataSource.removeTvWatchlist(testTvTable);
           expect(() => call, throwsA(isA<DatabaseException>()));

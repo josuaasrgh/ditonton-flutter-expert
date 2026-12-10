@@ -1,9 +1,9 @@
-import 'package:ditonton/common/state_enum.dart';
+import 'package:core/common/state_enum.dart';
 import 'package:ditonton/presentation/pages/watchlist_movies_page.dart';
-import 'package:ditonton/presentation/provider/watchlist_movie_notifier.dart';
-import 'package:ditonton/presentation/provider/watchlist_tv_notifier.dart';
-import 'package:ditonton/presentation/widgets/movie_card_list.dart';
-import 'package:ditonton/presentation/widgets/tv_card_list.dart';
+import 'package:movie/presentation/provider/watchlist_movie_notifier.dart';
+import 'package:tv/presentation/provider/watchlist_tv_notifier.dart';
+import 'package:movie/presentation/widgets/movie_card_list.dart';
+import 'package:tv/presentation/widgets/tv_card_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';

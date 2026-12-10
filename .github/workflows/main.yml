@@ -1,0 +1,48 @@
+name: Ditonton CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build_and_test:
+    name: Analyze, Test, and Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Get dependencies & Test Core Package
+        run: |
+          cd packages/core
+          flutter pub get
+          flutter test
+
+      - name: Get dependencies & Test Movie Package
+        run: |
+          cd packages/movie
+          flutter pub get
+          flutter test
+
+      - name: Get dependencies & Test TV Package
+        run: |
+          cd packages/tv
+          flutter pub get
+          flutter test
+
+      - name: Get dependencies, Analyze & Test Root App
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Build Debug APK
+        run: flutter build apk --debug

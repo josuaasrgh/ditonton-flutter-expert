@@ -1,9 +1,9 @@
 import 'package:dartz/dartz.dart';
-import 'package:ditonton/common/failure.dart';
-import 'package:ditonton/common/state_enum.dart';
-import 'package:ditonton/domain/entities/tv.dart';
-import 'package:ditonton/domain/usecases/search_tv.dart';
-import 'package:ditonton/presentation/provider/tv_search_notifier.dart';
+import 'package:core/common/failure.dart';
+import 'package:core/common/state_enum.dart';
+import 'package:tv/domain/entities/tv.dart';
+import 'package:tv/domain/usecases/search_tv.dart';
+import 'package:tv/presentation/provider/tv_search_notifier.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';

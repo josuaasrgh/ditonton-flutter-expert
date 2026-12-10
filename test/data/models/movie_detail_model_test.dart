@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:ditonton/data/models/movie_detail_model.dart';
+import 'package:movie/data/models/movie_detail_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../json_reader.dart';
