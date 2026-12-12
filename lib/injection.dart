@@ -1,129 +1,103 @@
 import 'package:core/data/datasources/db/database_helper.dart';
+import 'package:get_it/get_it.dart';
+import 'package:core/common/ssl_pinning.dart';
 import 'package:movie/data/datasources/movie_local_data_source.dart';
 import 'package:movie/data/datasources/movie_remote_data_source.dart';
-import 'package:tv/data/datasources/tv_local_data_source.dart';
-import 'package:tv/data/datasources/tv_remote_data_source.dart';
 import 'package:movie/data/repositories/movie_repository_impl.dart';
-import 'package:tv/data/repositories/tv_repository_impl.dart';
 import 'package:movie/domain/repositories/movie_repository.dart';
-import 'package:tv/domain/repositories/tv_repository.dart';
 import 'package:movie/domain/usecases/get_movie_detail.dart';
 import 'package:movie/domain/usecases/get_movie_recommendations.dart';
 import 'package:movie/domain/usecases/get_now_playing_movies.dart';
-import 'package:tv/domain/usecases/get_on_the_air_tv.dart';
 import 'package:movie/domain/usecases/get_popular_movies.dart';
-import 'package:tv/domain/usecases/get_popular_tv.dart';
 import 'package:movie/domain/usecases/get_top_rated_movies.dart';
+import 'package:movie/domain/usecases/get_watchlist_movies.dart';
+import 'package:movie/domain/usecases/get_watchlist_status.dart';
+import 'package:movie/domain/usecases/remove_watchlist.dart';
+import 'package:movie/domain/usecases/save_watchlist.dart';
+import 'package:movie/domain/usecases/search_movies.dart';
+import 'package:movie/presentation/bloc/movie_detail/movie_detail_bloc.dart';
+import 'package:movie/presentation/bloc/movie_search/movie_search_bloc.dart';
+import 'package:movie/presentation/bloc/now_playing_movies/now_playing_movies_bloc.dart';
+import 'package:movie/presentation/bloc/popular_movies/popular_movies_bloc.dart';
+import 'package:movie/presentation/bloc/top_rated_movies/top_rated_movies_bloc.dart';
+import 'package:movie/presentation/bloc/watchlist_movie/watchlist_movie_bloc.dart';
+import 'package:tv/data/datasources/tv_local_data_source.dart';
+import 'package:tv/data/datasources/tv_remote_data_source.dart';
+import 'package:tv/data/repositories/tv_repository_impl.dart';
+import 'package:tv/domain/repositories/tv_repository.dart';
+import 'package:tv/domain/usecases/get_on_the_air_tv.dart';
+import 'package:tv/domain/usecases/get_popular_tv.dart';
 import 'package:tv/domain/usecases/get_top_rated_tv.dart';
 import 'package:tv/domain/usecases/get_tv_detail.dart';
 import 'package:tv/domain/usecases/get_tv_recommendations.dart';
 import 'package:tv/domain/usecases/get_tv_watchlist_status.dart';
-import 'package:movie/domain/usecases/get_watchlist_movies.dart';
-import 'package:movie/domain/usecases/get_watchlist_status.dart';
 import 'package:tv/domain/usecases/get_watchlist_tv.dart';
 import 'package:tv/domain/usecases/remove_tv_watchlist.dart';
-import 'package:movie/domain/usecases/remove_watchlist.dart';
 import 'package:tv/domain/usecases/save_tv_watchlist.dart';
-import 'package:movie/domain/usecases/save_watchlist.dart';
-import 'package:movie/domain/usecases/search_movies.dart';
 import 'package:tv/domain/usecases/search_tv.dart';
-import 'package:movie/presentation/provider/movie_detail_notifier.dart';
-import 'package:movie/presentation/provider/movie_list_notifier.dart';
-import 'package:movie/presentation/provider/movie_search_notifier.dart';
-import 'package:tv/presentation/provider/on_the_air_tv_notifier.dart';
-import 'package:movie/presentation/provider/popular_movies_notifier.dart';
-import 'package:tv/presentation/provider/popular_tv_notifier.dart';
-import 'package:movie/presentation/provider/top_rated_movies_notifier.dart';
-import 'package:tv/presentation/provider/top_rated_tv_notifier.dart';
-import 'package:tv/presentation/provider/tv_detail_notifier.dart';
-import 'package:tv/presentation/provider/tv_list_notifier.dart';
-import 'package:tv/presentation/provider/tv_search_notifier.dart';
-import 'package:movie/presentation/provider/watchlist_movie_notifier.dart';
-import 'package:tv/presentation/provider/watchlist_tv_notifier.dart';
-import 'package:get_it/get_it.dart';
-import 'package:http/http.dart' as http;
+import 'package:tv/presentation/bloc/on_the_air_tv/on_the_air_tv_bloc.dart';
+import 'package:tv/presentation/bloc/popular_tv/popular_tv_bloc.dart';
+import 'package:tv/presentation/bloc/top_rated_tv/top_rated_tv_bloc.dart';
+import 'package:tv/presentation/bloc/tv_detail/tv_detail_bloc.dart';
+import 'package:tv/presentation/bloc/tv_search/tv_search_bloc.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_bloc.dart';
 
 final locator = GetIt.instance;
 
 void init() {
-  // provider - Movie
+  // bloc - Movie
   locator.registerFactory(
-        () => MovieListNotifier(
-      getNowPlayingMovies: locator(),
-      getPopularMovies: locator(),
-      getTopRatedMovies: locator(),
+        () => NowPlayingMoviesBloc(locator()),
+  );
+  locator.registerFactory(
+        () => PopularMoviesBloc(locator()),
+  );
+  locator.registerFactory(
+        () => TopRatedMoviesBloc(locator()),
+  );
+  locator.registerFactory(
+        () => MovieSearchBloc(locator()),
+  );
+  locator.registerFactory(
+        () => MovieDetailBloc(
+      getMovieDetail: locator(),
+      getMovieRecommendations: locator(),
     ),
   );
   locator.registerFactory(
-        () => MovieDetailNotifier(
-      getMovieDetail: locator(),
-      getMovieRecommendations: locator(),
+        () => WatchlistMovieBloc(
+      getWatchlistMovies: locator(),
       getWatchListStatus: locator(),
       saveWatchlist: locator(),
       removeWatchlist: locator(),
     ),
   );
-  locator.registerFactory(
-        () => MovieSearchNotifier(
-      searchMovies: locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => PopularMoviesNotifier(
-      locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => TopRatedMoviesNotifier(
-      getTopRatedMovies: locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => WatchlistMovieNotifier(
-      getWatchlistMovies: locator(),
-    ),
-  );
 
-  // provider - TV Series
+  // bloc - TV Series
   locator.registerFactory(
-        () => TvListNotifier(
-      getOnTheAirTv: locator(),
-      getPopularTv: locator(),
-      getTopRatedTv: locator(),
-    ),
+        () => OnTheAirTvBloc(locator()),
   );
   locator.registerFactory(
-        () => TvDetailNotifier(
+        () => PopularTvBloc(locator()),
+  );
+  locator.registerFactory(
+        () => TopRatedTvBloc(locator()),
+  );
+  locator.registerFactory(
+        () => TvSearchBloc(locator()),
+  );
+  locator.registerFactory(
+        () => TvDetailBloc(
       getTvDetail: locator(),
       getTvRecommendations: locator(),
+    ),
+  );
+  locator.registerFactory(
+        () => WatchlistTvBloc(
+      getWatchlistTv: locator(),
       getTvWatchlistStatus: locator(),
       saveTvWatchlist: locator(),
       removeTvWatchlist: locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => TvSearchNotifier(
-      searchTv: locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => OnTheAirTvNotifier(
-      getOnTheAirTv: locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => PopularTvNotifier(
-      locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => TopRatedTvNotifier(
-      getTopRatedTv: locator(),
-    ),
-  );
-  locator.registerFactory(
-        () => WatchlistTvNotifier(
-      getWatchlistTv: locator(),
     ),
   );
 
@@ -179,5 +153,5 @@ void init() {
   locator.registerLazySingleton<DatabaseHelper>(() => DatabaseHelper());
 
   // external
-  locator.registerLazySingleton(() => http.Client());
+  locator.registerLazySingleton(() => HttpSSLPinning.client);
 }

@@ -1,0 +1,45 @@
+name: Ditonton Flutter CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build_and_test:
+    name: Analyze & Test All Modules
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Get dependencies (packages & root)
+        run: |
+          for dir in packages/*; do
+            if [ -d "$dir" ]; then
+              echo "Running pub get in $dir"
+              (cd "$dir" && flutter pub get)
+            fi
+          done
+          flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit & widget tests (all modules & root)
+        run: |
+          for dir in packages/*; do
+            if [ -d "$dir" ] && [ -d "$dir/test" ]; then
+              echo "Running tests in $dir"
+              (cd "$dir" && flutter test)
+            fi
+          done
+          flutter test

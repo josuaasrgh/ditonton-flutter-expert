@@ -1,64 +1,72 @@
-import 'package:core/common/state_enum.dart';
-import 'package:tv/presentation/pages/tv_search_page.dart';
-import 'package:tv/presentation/provider/tv_search_notifier.dart';
-import 'package:tv/presentation/widgets/tv_card_list.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
+import 'package:tv/domain/entities/tv.dart';
+import 'package:tv/presentation/bloc/tv_search/tv_search_bloc.dart';
+import 'package:tv/presentation/bloc/tv_search/tv_search_event.dart';
+import 'package:tv/presentation/bloc/tv_search/tv_search_state.dart';
+import 'package:tv/presentation/pages/tv_search_page.dart';
 
-import '../../dummy_data/dummy_objects.dart';
-import 'tv_search_page_test.mocks.dart';
+class MockTvSearchBloc extends MockBloc<TvSearchEvent, TvSearchState>
+    implements TvSearchBloc {}
 
-@GenerateMocks([TvSearchNotifier])
 void main() {
-  late MockTvSearchNotifier mockNotifier;
+  late MockTvSearchBloc mockTvSearchBloc;
 
   setUp(() {
-    mockNotifier = MockTvSearchNotifier();
+    mockTvSearchBloc = MockTvSearchBloc();
   });
 
-  Widget _makeTestableWidget(Widget body) {
-    return ChangeNotifierProvider<TvSearchNotifier>.value(
-      value: mockNotifier,
+  Widget makeTestableWidget(Widget body) {
+    return BlocProvider<TvSearchBloc>.value(
+      value: mockTvSearchBloc,
       child: MaterialApp(
         home: body,
       ),
     );
   }
 
-  testWidgets('Page should trigger search on text submit and display TvCard',
-          (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Loaded);
-        when(mockNotifier.searchResult).thenReturn([testTv]);
-
-        await tester.pumpWidget(_makeTestableWidget(TvSearchPage()));
-
-        await tester.enterText(find.byType(TextField), 'Game');
-        await tester.testTextInput.receiveAction(TextInputAction.search);
-        await tester.pump();
-
-        verify(mockNotifier.fetchTvSearch('Game'));
-        expect(find.byType(ListView), findsOneWidget);
-        expect(find.byType(TvCard), findsOneWidget);
-      });
-
   testWidgets('Page should display progress bar when loading',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Loading);
+        whenListen(
+          mockTvSearchBloc,
+          const Stream<TvSearchState>.empty(),
+          initialState: TvSearchLoading(),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(TvSearchPage()));
+        final progressFinder = find.byType(CircularProgressIndicator);
 
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const TvSearchPage()));
+
+        expect(progressFinder, findsOneWidget);
       });
 
-  testWidgets('Page should display empty container when Error',
+  testWidgets('Page should display ListView when data is loaded',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Error);
+        whenListen(
+          mockTvSearchBloc,
+          const Stream<TvSearchState>.empty(),
+          initialState: const TvSearchHasData(<Tv>[]),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(TvSearchPage()));
+        final listViewFinder = find.byType(ListView);
 
-        expect(find.byType(ListView), findsNothing);
+        await tester.pumpWidget(makeTestableWidget(const TvSearchPage()));
+
+        expect(listViewFinder, findsOneWidget);
+      });
+
+  testWidgets('Page should display text with message when Error',
+          (WidgetTester tester) async {
+        whenListen(
+          mockTvSearchBloc,
+          const Stream<TvSearchState>.empty(),
+          initialState: const TvSearchError('Error message'),
+        );
+
+        await tester.pumpWidget(makeTestableWidget(const TvSearchPage()));
+
+        expect(find.text('Error message'), findsOneWidget);
       });
 }

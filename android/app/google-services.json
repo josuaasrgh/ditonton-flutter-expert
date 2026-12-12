@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "307293854205",
+    "project_id": "ditonton-expert-josua-d09d2",
+    "storage_bucket": "ditonton-expert-josua-d09d2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:307293854205:android:6030fd28de9e1d2d522194",
+        "android_client_info": {
+          "package_name": "com.dicoding.ditonton"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKAYcHyN_9v-aTJPPK9ngw7OmjIT_xLDg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

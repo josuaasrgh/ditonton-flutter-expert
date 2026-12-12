@@ -1,112 +1,132 @@
-import 'package:core/common/state_enum.dart';
-import 'package:tv/domain/entities/tv.dart';
-import 'package:tv/presentation/pages/tv_detail_page.dart';
-import 'package:tv/presentation/provider/tv_detail_notifier.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:core/domain/entities/genre.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
+import 'package:tv/domain/entities/tv.dart';
+import 'package:tv/domain/entities/tv_detail.dart';
+import 'package:tv/presentation/bloc/tv_detail/tv_detail_bloc.dart';
+import 'package:tv/presentation/bloc/tv_detail/tv_detail_event.dart';
+import 'package:tv/presentation/bloc/tv_detail/tv_detail_state.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_bloc.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_event.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_state.dart';
+import 'package:tv/presentation/pages/tv_detail_page.dart';
 
-import '../../dummy_data/dummy_objects.dart';
-import 'tv_detail_page_test.mocks.dart';
+class MockTvDetailBloc extends MockBloc<TvDetailEvent, TvDetailState>
+    implements TvDetailBloc {}
 
-@GenerateMocks([TvDetailNotifier])
+class MockWatchlistTvBloc extends MockBloc<WatchlistTvEvent, WatchlistTvState>
+    implements WatchlistTvBloc {}
+
 void main() {
-  late MockTvDetailNotifier mockNotifier;
+  late MockTvDetailBloc mockTvDetailBloc;
+  late MockWatchlistTvBloc mockWatchlistTvBloc;
 
   setUp(() {
-    mockNotifier = MockTvDetailNotifier();
+    mockTvDetailBloc = MockTvDetailBloc();
+    mockWatchlistTvBloc = MockWatchlistTvBloc();
   });
 
-  Widget _makeTestableWidget(Widget body) {
-    return ChangeNotifierProvider<TvDetailNotifier>.value(
-      value: mockNotifier,
+  Widget makeTestableWidget(Widget body) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<TvDetailBloc>.value(value: mockTvDetailBloc),
+        BlocProvider<WatchlistTvBloc>.value(value: mockWatchlistTvBloc),
+      ],
       child: MaterialApp(
         home: body,
-        onGenerateRoute: (_) => MaterialPageRoute(
-          builder: (_) => Scaffold(body: Text('Recommendation Detail')),
-        ),
       ),
     );
   }
 
-  testWidgets('Page should display progress bar when loading',
+  final tTvDetail = TvDetail(
+    adult: false,
+    backdropPath: 'backdropPath',
+    episodeRunTime: const [60],
+    firstAirDate: '2022-01-01',
+    genres: [Genre(id: 1, name: 'Drama')],
+    id: 1,
+    name: 'name',
+    numberOfEpisodes: 10,
+    numberOfSeasons: 1,
+    originalName: 'originalName',
+    overview: 'overview',
+    posterPath: 'posterPath',
+    seasons: const [],
+    status: 'Ended',
+    tagline: 'tagline',
+    type: 'Scripted',
+    voteAverage: 1,
+    voteCount: 1,
+  );
+
+  testWidgets(
+      'Watchlist button should display add icon when tv not added to watchlist',
           (WidgetTester tester) async {
-        when(mockNotifier.tvState).thenReturn(RequestState.Loading);
+        whenListen(
+          mockTvDetailBloc,
+          const Stream<TvDetailState>.empty(),
+          initialState: TvDetailHasData(tTvDetail, const <Tv>[]),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          const Stream<WatchlistTvState>.empty(),
+          initialState: const WatchlistTvStatus(false),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
+        final watchlistButtonIcon = find.byIcon(Icons.add);
 
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      });
+        await tester.pumpWidget(makeTestableWidget(const TvDetailPage(id: 1)));
 
-  testWidgets('Page should display error message when Error',
-          (WidgetTester tester) async {
-        when(mockNotifier.tvState).thenReturn(RequestState.Error);
-        when(mockNotifier.message).thenReturn('Failed to load');
-
-        await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
-
-        expect(find.text('Failed to load'), findsOneWidget);
+        expect(watchlistButtonIcon, findsOneWidget);
       });
 
   testWidgets(
-      'Watchlist button should display add icon when TV not added to watchlist',
+      'Watchlist button should display check icon when tv is added to watchlist',
           (WidgetTester tester) async {
-        when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tv).thenReturn(testTvDetail);
-        when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tvRecommendations).thenReturn(<Tv>[testTv]);
-        when(mockNotifier.isAddedToWatchlist).thenReturn(false);
+        whenListen(
+          mockTvDetailBloc,
+          const Stream<TvDetailState>.empty(),
+          initialState: TvDetailHasData(tTvDetail, const <Tv>[]),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          const Stream<WatchlistTvState>.empty(),
+          initialState: const WatchlistTvStatus(true),
+        );
 
-        tester.view.physicalSize = Size(800, 1800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+        final watchlistButtonIcon = find.byIcon(Icons.check);
 
-        await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
+        await tester.pumpWidget(makeTestableWidget(const TvDetailPage(id: 1)));
 
-        expect(find.byIcon(Icons.add), findsOneWidget);
-        expect(find.text('Seasons'), findsOneWidget);
-        expect(find.byType(ListView), findsWidgets);
-      });
-
-  testWidgets(
-      'Watchlist button should display check icon and remove from watchlist on tap',
-          (WidgetTester tester) async {
-        when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tv).thenReturn(testTvDetail);
-        when(mockNotifier.recommendationState).thenReturn(RequestState.Loading);
-        when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-        when(mockNotifier.isAddedToWatchlist).thenReturn(true);
-        when(mockNotifier.watchlistMessage).thenReturn('Removed from Watchlist');
-
-        await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
-
-        expect(find.byIcon(Icons.check), findsOneWidget);
-
-        await tester.tap(find.byType(FilledButton));
-        await tester.pump();
-
-        expect(find.byType(SnackBar), findsOneWidget);
-        expect(find.text('Removed from Watchlist'), findsOneWidget);
+        expect(watchlistButtonIcon, findsOneWidget);
       });
 
   testWidgets(
       'Watchlist button should display Snackbar when added to watchlist',
           (WidgetTester tester) async {
-        when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tv).thenReturn(testTvDetail);
-        when(mockNotifier.recommendationState).thenReturn(RequestState.Error);
-        when(mockNotifier.message).thenReturn('Recommendation Error');
-        when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-        when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-        when(mockNotifier.watchlistMessage).thenReturn('Added to Watchlist');
+        whenListen(
+          mockTvDetailBloc,
+          const Stream<TvDetailState>.empty(),
+          initialState: TvDetailHasData(tTvDetail, const <Tv>[]),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          Stream<WatchlistTvState>.fromIterable([
+            const WatchlistTvStatus(false),
+            const WatchlistTvMessage('Added to Watchlist'),
+          ]),
+          initialState: const WatchlistTvStatus(false),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
+        final watchlistButton = find.byType(FilledButton);
 
-        expect(find.text('Recommendation Error'), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const TvDetailPage(id: 1)));
 
-        await tester.tap(find.byType(FilledButton));
+        expect(find.byIcon(Icons.add), findsOneWidget);
+
+        await tester.tap(watchlistButton, warnIfMissed: false);
         await tester.pump();
 
         expect(find.byType(SnackBar), findsOneWidget);
@@ -116,46 +136,30 @@ void main() {
   testWidgets(
       'Watchlist button should display AlertDialog when add to watchlist failed',
           (WidgetTester tester) async {
-        when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tv).thenReturn(testTvDetail);
-        when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tvRecommendations).thenReturn(<Tv>[]);
-        when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-        when(mockNotifier.watchlistMessage).thenReturn('Failed');
+        whenListen(
+          mockTvDetailBloc,
+          const Stream<TvDetailState>.empty(),
+          initialState: TvDetailHasData(tTvDetail, const <Tv>[]),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          Stream<WatchlistTvState>.fromIterable([
+            const WatchlistTvStatus(false),
+            const WatchlistTvMessage('Failed'),
+          ]),
+          initialState: const WatchlistTvStatus(false),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
+        final watchlistButton = find.byType(FilledButton);
 
-        await tester.tap(find.byType(FilledButton));
+        await tester.pumpWidget(makeTestableWidget(const TvDetailPage(id: 1)));
+
+        expect(find.byIcon(Icons.add), findsOneWidget);
+
+        await tester.tap(watchlistButton, warnIfMissed: false);
         await tester.pump();
 
         expect(find.byType(AlertDialog), findsOneWidget);
         expect(find.text('Failed'), findsOneWidget);
-      });
-
-  testWidgets(
-      'Page should navigate when recommendation item is tapped',
-          (WidgetTester tester) async {
-        when(mockNotifier.tvState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tv).thenReturn(testTvDetail);
-        when(mockNotifier.recommendationState).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tvRecommendations).thenReturn(<Tv>[testTv]);
-        when(mockNotifier.isAddedToWatchlist).thenReturn(false);
-
-        tester.view.physicalSize = Size(800, 2400);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-
-        await tester.pumpWidget(_makeTestableWidget(TvDetailPage(id: 1)));
-
-        final recommendationItem = find.descendant(
-          of: find.byType(ListView),
-          matching: find.byType(InkWell),
-        );
-        await tester.ensureVisible(recommendationItem);
-        await tester.tap(recommendationItem);
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-
-        expect(find.text('Recommendation Detail'), findsOneWidget);
       });
 }

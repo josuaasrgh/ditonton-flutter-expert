@@ -1,3 +1,6 @@
+# Ditonton - Flutter Expert
+
+![Ditonton CI](https://github.com/josuaasrgh/ditonton-flutter-expert/actions/workflows/main.yml/badge.svg)
 # a199-flutter-expert-project
 
 Repository ini merupakan starter project submission kelas Flutter Expert Dicoding Indonesia.
@@ -49,4 +52,8 @@ Jika kamu menerapkan modular pada project, Anda dapat memanfaatkan berkas `test.
     ```
     Proses ini akan men-*generate* berkas `lcov.info` dan folder `coverage` terkait dengan laporan coverage.
 4. Tunggu proses testing selesai hingga muncul web terkait laporan coverage.
+
+
+Bukti GitHub
+**![img.png](img.png)**
 

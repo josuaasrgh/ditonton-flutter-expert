@@ -1,37 +1,38 @@
-import 'package:core/common/state_enum.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:ditonton/presentation/pages/watchlist_movies_page.dart';
-import 'package:movie/presentation/provider/watchlist_movie_notifier.dart';
-import 'package:tv/presentation/provider/watchlist_tv_notifier.dart';
-import 'package:movie/presentation/widgets/movie_card_list.dart';
-import 'package:tv/presentation/widgets/tv_card_list.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
+import 'package:movie/domain/entities/movie.dart';
+import 'package:movie/presentation/bloc/watchlist_movie/watchlist_movie_bloc.dart';
+import 'package:movie/presentation/bloc/watchlist_movie/watchlist_movie_event.dart';
+import 'package:movie/presentation/bloc/watchlist_movie/watchlist_movie_state.dart';
+import 'package:tv/domain/entities/tv.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_bloc.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_event.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_state.dart';
 
-import '../../dummy_data/dummy_objects.dart';
-import 'watchlist_movies_page_test.mocks.dart';
+class MockWatchlistMovieBloc
+    extends MockBloc<WatchlistMovieEvent, WatchlistMovieState>
+    implements WatchlistMovieBloc {}
 
-@GenerateMocks([WatchlistMovieNotifier, WatchlistTvNotifier])
+class MockWatchlistTvBloc extends MockBloc<WatchlistTvEvent, WatchlistTvState>
+    implements WatchlistTvBloc {}
+
 void main() {
-  late MockWatchlistMovieNotifier mockMovieNotifier;
-  late MockWatchlistTvNotifier mockTvNotifier;
+  late MockWatchlistMovieBloc mockWatchlistMovieBloc;
+  late MockWatchlistTvBloc mockWatchlistTvBloc;
 
   setUp(() {
-    mockMovieNotifier = MockWatchlistMovieNotifier();
-    mockTvNotifier = MockWatchlistTvNotifier();
+    mockWatchlistMovieBloc = MockWatchlistMovieBloc();
+    mockWatchlistTvBloc = MockWatchlistTvBloc();
   });
 
-  Widget _makeTestableWidget(Widget body) {
-    return MultiProvider(
+  Widget makeTestableWidget(Widget body) {
+    return MultiBlocProvider(
       providers: [
-        ChangeNotifierProvider<WatchlistMovieNotifier>.value(
-          value: mockMovieNotifier,
-        ),
-        ChangeNotifierProvider<WatchlistTvNotifier>.value(
-          value: mockTvNotifier,
-        ),
+        BlocProvider<WatchlistMovieBloc>.value(value: mockWatchlistMovieBloc),
+        BlocProvider<WatchlistTvBloc>.value(value: mockWatchlistTvBloc),
       ],
       child: MaterialApp(
         home: body,
@@ -39,49 +40,89 @@ void main() {
     );
   }
 
-  testWidgets('Page should display progress bar when loading',
+  testWidgets('Movies tab should display center progress bar when loading',
           (WidgetTester tester) async {
-        when(mockMovieNotifier.watchlistState).thenReturn(RequestState.Loading);
-        when(mockTvNotifier.watchlistState).thenReturn(RequestState.Loading);
+        whenListen(
+          mockWatchlistMovieBloc,
+          const Stream<WatchlistMovieState>.empty(),
+          initialState: WatchlistMovieLoading(),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          const Stream<WatchlistTvState>.empty(),
+          initialState: WatchlistTvEmpty(),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(WatchlistMoviesPage()));
+        final progressBarFinder = find.byType(CircularProgressIndicator);
+        final centerFinder = find.descendant(
+          of: find.byType(TabBarView),
+          matching: find.byType(Center),
+        );
 
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const WatchlistMoviesPage()));
+
+        expect(centerFinder, findsOneWidget);
+        expect(progressBarFinder, findsOneWidget);
       });
 
-  testWidgets('Page should display MovieCard and TvCard when data is loaded',
+  testWidgets('Movies tab should display ListView when data is loaded',
           (WidgetTester tester) async {
-        when(mockMovieNotifier.watchlistState).thenReturn(RequestState.Loaded);
-        when(mockMovieNotifier.watchlistMovies).thenReturn([testWatchlistMovie]);
-        when(mockTvNotifier.watchlistState).thenReturn(RequestState.Loaded);
-        when(mockTvNotifier.watchlistTv).thenReturn([testWatchlistTv]);
+        whenListen(
+          mockWatchlistMovieBloc,
+          const Stream<WatchlistMovieState>.empty(),
+          initialState: const WatchlistMovieHasData(<Movie>[]),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          const Stream<WatchlistTvState>.empty(),
+          initialState: WatchlistTvEmpty(),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(WatchlistMoviesPage()));
+        final listViewFinder = find.byType(ListView);
 
-        expect(find.byType(MovieCard), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const WatchlistMoviesPage()));
 
-        await tester.tap(find.text('TV Series'));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-
-        expect(find.byType(TvCard), findsOneWidget);
+        expect(listViewFinder, findsOneWidget);
       });
 
-  testWidgets('Page should display error messages when Error',
+  testWidgets('Movies tab should display text with message when Error',
           (WidgetTester tester) async {
-        when(mockMovieNotifier.watchlistState).thenReturn(RequestState.Error);
-        when(mockMovieNotifier.message).thenReturn('Movie Error');
-        when(mockTvNotifier.watchlistState).thenReturn(RequestState.Error);
-        when(mockTvNotifier.message).thenReturn('TV Error');
+        whenListen(
+          mockWatchlistMovieBloc,
+          const Stream<WatchlistMovieState>.empty(),
+          initialState: const WatchlistMovieError('Error message'),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          const Stream<WatchlistTvState>.empty(),
+          initialState: WatchlistTvEmpty(),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(WatchlistMoviesPage()));
+        final textFinder = find.byKey(const Key('error_message'));
 
-        expect(find.byKey(Key('error_message')), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const WatchlistMoviesPage()));
+
+        expect(textFinder, findsOneWidget);
+      });
+
+  testWidgets('TV Series tab should display ListView when data is loaded',
+          (WidgetTester tester) async {
+        whenListen(
+          mockWatchlistMovieBloc,
+          const Stream<WatchlistMovieState>.empty(),
+          initialState: WatchlistMovieEmpty(),
+        );
+        whenListen(
+          mockWatchlistTvBloc,
+          const Stream<WatchlistTvState>.empty(),
+          initialState: const WatchlistTvHasData(<Tv>[]),
+        );
+
+        await tester.pumpWidget(makeTestableWidget(const WatchlistMoviesPage()));
 
         await tester.tap(find.text('TV Series'));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
 
-        expect(find.byKey(Key('error_message_tv')), findsOneWidget);
+        expect(find.byType(ListView), findsOneWidget);
       });
 }

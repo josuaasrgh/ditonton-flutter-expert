@@ -1,58 +1,76 @@
-import 'package:core/common/state_enum.dart';
-import 'package:tv/presentation/pages/on_the_air_tv_page.dart';
-import 'package:tv/presentation/provider/on_the_air_tv_notifier.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
-import '../../dummy_data/dummy_objects.dart';
-import 'on_the_air_tv_page_test.mocks.dart';
+import 'package:tv/domain/entities/tv.dart';
+import 'package:tv/presentation/bloc/on_the_air_tv/on_the_air_tv_bloc.dart';
+import 'package:tv/presentation/bloc/on_the_air_tv/on_the_air_tv_event.dart';
+import 'package:tv/presentation/bloc/on_the_air_tv/on_the_air_tv_state.dart';
+import 'package:tv/presentation/pages/on_the_air_tv_page.dart';
 
-@GenerateMocks([OnTheAirTvNotifier])
+class MockOnTheAirTvBloc extends MockBloc<OnTheAirTvEvent, OnTheAirTvState>
+    implements OnTheAirTvBloc {}
+
 void main() {
-  late MockOnTheAirTvNotifier mockNotifier;
+  late MockOnTheAirTvBloc mockOnTheAirTvBloc;
 
   setUp(() {
-    mockNotifier = MockOnTheAirTvNotifier();
+    mockOnTheAirTvBloc = MockOnTheAirTvBloc();
   });
 
-  Widget _makeTestableWidget(Widget body) {
-    return ChangeNotifierProvider<OnTheAirTvNotifier>.value(
-      value: mockNotifier,
+  Widget makeTestableWidget(Widget body) {
+    return BlocProvider<OnTheAirTvBloc>.value(
+      value: mockOnTheAirTvBloc,
       child: MaterialApp(
         home: body,
       ),
     );
   }
 
-  testWidgets('Page should display progress bar when loading',
+  testWidgets('Page should display center progress bar when loading',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Loading);
+        whenListen(
+          mockOnTheAirTvBloc,
+          const Stream<OnTheAirTvState>.empty(),
+          initialState: OnTheAirTvLoading(),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(OnTheAirTvPage()));
+        final progressBarFinder = find.byType(CircularProgressIndicator);
+        final centerFinder = find.byType(Center);
 
-        expect(find.byType(Center), findsOneWidget);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const OnTheAirTvPage()));
+
+        expect(centerFinder, findsOneWidget);
+        expect(progressBarFinder, findsOneWidget);
       });
 
   testWidgets('Page should display ListView when data is loaded',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tvList).thenReturn([testTv]);
+        whenListen(
+          mockOnTheAirTvBloc,
+          const Stream<OnTheAirTvState>.empty(),
+          initialState: const OnTheAirTvHasData(<Tv>[]),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(OnTheAirTvPage()));
+        final listViewFinder = find.byType(ListView);
 
-        expect(find.byType(ListView), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const OnTheAirTvPage()));
+
+        expect(listViewFinder, findsOneWidget);
       });
 
   testWidgets('Page should display text with message when Error',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Error);
-        when(mockNotifier.message).thenReturn('Error message');
+        whenListen(
+          mockOnTheAirTvBloc,
+          const Stream<OnTheAirTvState>.empty(),
+          initialState: const OnTheAirTvError('Error message'),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(OnTheAirTvPage()));
+        final textFinder = find.byKey(const Key('error_message'));
 
-        expect(find.byKey(Key('error_message')), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const OnTheAirTvPage()));
+
+        expect(textFinder, findsOneWidget);
       });
 }

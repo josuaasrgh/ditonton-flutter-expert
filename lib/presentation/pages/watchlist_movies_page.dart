@@ -1,18 +1,22 @@
-import 'package:core/common/constants.dart';
-import 'package:core/common/state_enum.dart';
 import 'package:core/common/utils.dart';
-import 'package:movie/presentation/provider/watchlist_movie_notifier.dart';
-import 'package:tv/presentation/provider/watchlist_tv_notifier.dart';
-import 'package:movie/presentation/widgets/movie_card_list.dart';
-import 'package:tv/presentation/widgets/tv_card_list.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:movie/presentation/bloc/watchlist_movie/watchlist_movie_bloc.dart';
+import 'package:movie/presentation/bloc/watchlist_movie/watchlist_movie_event.dart';
+import 'package:movie/presentation/bloc/watchlist_movie/watchlist_movie_state.dart';
+import 'package:movie/presentation/widgets/movie_card_list.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_bloc.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_event.dart';
+import 'package:tv/presentation/bloc/watchlist_tv/watchlist_tv_state.dart';
+import 'package:tv/presentation/widgets/tv_card_list.dart';
 
 class WatchlistMoviesPage extends StatefulWidget {
   static const ROUTE_NAME = '/watchlist-movie';
 
+  const WatchlistMoviesPage({Key? key}) : super(key: key);
+
   @override
-  _WatchlistMoviesPageState createState() => _WatchlistMoviesPageState();
+  State<WatchlistMoviesPage> createState() => _WatchlistMoviesPageState();
 }
 
 class _WatchlistMoviesPageState extends State<WatchlistMoviesPage>
@@ -21,10 +25,8 @@ class _WatchlistMoviesPageState extends State<WatchlistMoviesPage>
   void initState() {
     super.initState();
     Future.microtask(() {
-      Provider.of<WatchlistMovieNotifier>(context, listen: false)
-          .fetchWatchlistMovies();
-      Provider.of<WatchlistTvNotifier>(context, listen: false)
-          .fetchWatchlistTv();
+      context.read<WatchlistMovieBloc>().add(FetchWatchlistMovies());
+      context.read<WatchlistTvBloc>().add(FetchWatchlistTv());
     });
   }
 
@@ -36,10 +38,8 @@ class _WatchlistMoviesPageState extends State<WatchlistMoviesPage>
 
   @override
   void didPopNext() {
-    Provider.of<WatchlistMovieNotifier>(context, listen: false)
-        .fetchWatchlistMovies();
-    Provider.of<WatchlistTvNotifier>(context, listen: false)
-        .fetchWatchlistTv();
+    context.read<WatchlistMovieBloc>().add(FetchWatchlistMovies());
+    context.read<WatchlistTvBloc>().add(FetchWatchlistTv());
   }
 
   @override
@@ -48,9 +48,8 @@ class _WatchlistMoviesPageState extends State<WatchlistMoviesPage>
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Watchlist'),
-          bottom: TabBar(
-            indicatorColor: kMikadoYellow,
+          title: const Text('Watchlist'),
+          bottom: const TabBar(
             tabs: [
               Tab(text: 'Movies'),
               Tab(text: 'TV Series'),
@@ -61,50 +60,54 @@ class _WatchlistMoviesPageState extends State<WatchlistMoviesPage>
           children: [
             Padding(
               padding: const EdgeInsets.all(8.0),
-              child: Consumer<WatchlistMovieNotifier>(
-                builder: (context, data, child) {
-                  if (data.watchlistState == RequestState.Loading) {
-                    return Center(
+              child: BlocBuilder<WatchlistMovieBloc, WatchlistMovieState>(
+                builder: (context, state) {
+                  if (state is WatchlistMovieLoading) {
+                    return const Center(
                       child: CircularProgressIndicator(),
                     );
-                  } else if (data.watchlistState == RequestState.Loaded) {
+                  } else if (state is WatchlistMovieHasData) {
                     return ListView.builder(
                       itemBuilder: (context, index) {
-                        final movie = data.watchlistMovies[index];
+                        final movie = state.result[index];
                         return MovieCard(movie);
                       },
-                      itemCount: data.watchlistMovies.length,
+                      itemCount: state.result.length,
+                    );
+                  } else if (state is WatchlistMovieError) {
+                    return Center(
+                      key: const Key('error_message'),
+                      child: Text(state.message),
                     );
                   } else {
-                    return Center(
-                      key: Key('error_message'),
-                      child: Text(data.message),
-                    );
+                    return const SizedBox.shrink();
                   }
                 },
               ),
             ),
             Padding(
               padding: const EdgeInsets.all(8.0),
-              child: Consumer<WatchlistTvNotifier>(
-                builder: (context, data, child) {
-                  if (data.watchlistState == RequestState.Loading) {
-                    return Center(
+              child: BlocBuilder<WatchlistTvBloc, WatchlistTvState>(
+                builder: (context, state) {
+                  if (state is WatchlistTvLoading) {
+                    return const Center(
                       child: CircularProgressIndicator(),
                     );
-                  } else if (data.watchlistState == RequestState.Loaded) {
+                  } else if (state is WatchlistTvHasData) {
                     return ListView.builder(
                       itemBuilder: (context, index) {
-                        final tv = data.watchlistTv[index];
+                        final tv = state.result[index];
                         return TvCard(tv);
                       },
-                      itemCount: data.watchlistTv.length,
+                      itemCount: state.result.length,
+                    );
+                  } else if (state is WatchlistTvError) {
+                    return Center(
+                      key: const Key('error_message'),
+                      child: Text(state.message),
                     );
                   } else {
-                    return Center(
-                      key: Key('error_message_tv'),
-                      child: Text(data.message),
-                    );
+                    return const SizedBox.shrink();
                   }
                 },
               ),

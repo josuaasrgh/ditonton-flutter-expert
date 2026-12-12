@@ -8,7 +8,7 @@ void main() {
 
   testWidgets('end-to-end navigation between Movies, TV Series, and Watchlist',
           (WidgetTester tester) async {
-        app.main();
+        await app.main();
         await tester.pumpAndSettle();
 
         expect(find.text('Ditonton'), findsOneWidget);

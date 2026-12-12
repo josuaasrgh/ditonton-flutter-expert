@@ -1,25 +1,26 @@
-import 'package:core/common/state_enum.dart';
-import 'package:tv/presentation/pages/popular_tv_page.dart';
-import 'package:tv/presentation/provider/popular_tv_notifier.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
-import 'package:provider/provider.dart';
-import '../../dummy_data/dummy_objects.dart';
-import 'popular_tv_page_test.mocks.dart';
+import 'package:tv/domain/entities/tv.dart';
+import 'package:tv/presentation/bloc/popular_tv/popular_tv_bloc.dart';
+import 'package:tv/presentation/bloc/popular_tv/popular_tv_event.dart';
+import 'package:tv/presentation/bloc/popular_tv/popular_tv_state.dart';
+import 'package:tv/presentation/pages/popular_tv_page.dart';
 
-@GenerateMocks([PopularTvNotifier])
+class MockPopularTvBloc extends MockBloc<PopularTvEvent, PopularTvState>
+    implements PopularTvBloc {}
+
 void main() {
-  late MockPopularTvNotifier mockNotifier;
+  late MockPopularTvBloc mockPopularTvBloc;
 
   setUp(() {
-    mockNotifier = MockPopularTvNotifier();
+    mockPopularTvBloc = MockPopularTvBloc();
   });
 
-  Widget _makeTestableWidget(Widget body) {
-    return ChangeNotifierProvider<PopularTvNotifier>.value(
-      value: mockNotifier,
+  Widget makeTestableWidget(Widget body) {
+    return BlocProvider<PopularTvBloc>.value(
+      value: mockPopularTvBloc,
       child: MaterialApp(
         home: body,
       ),
@@ -28,31 +29,48 @@ void main() {
 
   testWidgets('Page should display center progress bar when loading',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Loading);
+        whenListen(
+          mockPopularTvBloc,
+          const Stream<PopularTvState>.empty(),
+          initialState: PopularTvLoading(),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(PopularTvPage()));
+        final progressBarFinder = find.byType(CircularProgressIndicator);
+        final centerFinder = find.byType(Center);
 
-        expect(find.byType(Center), findsOneWidget);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const PopularTvPage()));
+
+        expect(centerFinder, findsOneWidget);
+        expect(progressBarFinder, findsOneWidget);
       });
 
   testWidgets('Page should display ListView when data is loaded',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Loaded);
-        when(mockNotifier.tvList).thenReturn([testTv]);
+        whenListen(
+          mockPopularTvBloc,
+          const Stream<PopularTvState>.empty(),
+          initialState: const PopularTvHasData(<Tv>[]),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(PopularTvPage()));
+        final listViewFinder = find.byType(ListView);
 
-        expect(find.byType(ListView), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const PopularTvPage()));
+
+        expect(listViewFinder, findsOneWidget);
       });
 
   testWidgets('Page should display text with message when Error',
           (WidgetTester tester) async {
-        when(mockNotifier.state).thenReturn(RequestState.Error);
-        when(mockNotifier.message).thenReturn('Error message');
+        whenListen(
+          mockPopularTvBloc,
+          const Stream<PopularTvState>.empty(),
+          initialState: const PopularTvError('Error message'),
+        );
 
-        await tester.pumpWidget(_makeTestableWidget(PopularTvPage()));
+        final textFinder = find.byKey(const Key('error_message'));
 
-        expect(find.byKey(Key('error_message')), findsOneWidget);
+        await tester.pumpWidget(makeTestableWidget(const PopularTvPage()));
+
+        expect(textFinder, findsOneWidget);
       });
 }
