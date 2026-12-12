@@ -54,6 +54,11 @@ Jika kamu menerapkan modular pada project, Anda dapat memanfaatkan berkas `test.
 4. Tunggu proses testing selesai hingga muncul web terkait laporan coverage.
 
 
-Bukti GitHub
-**![img.png](img.png)**
+## Bukti Integrasi Firebase Crashlytics & CI/CD
+
+### Firebase Crashlytics
+![Firebase Crashlytics](screenshots/1_firebase_crashlytics.png)
+
+### GitHub Actions CI
+![GitHub Actions CI](screenshots/2_github_actions_ci.png)
 
