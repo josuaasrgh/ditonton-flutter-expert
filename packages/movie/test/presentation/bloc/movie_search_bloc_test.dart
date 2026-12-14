@@ -53,6 +53,7 @@ void main() {
       return movieSearchBloc;
     },
     act: (bloc) => bloc.add(const OnQueryChanged(tQuery)),
+    wait: const Duration(milliseconds: 500),
     expect: () => [
       MovieSearchLoading(),
       MovieSearchHasData(tMovieList),
@@ -70,6 +71,7 @@ void main() {
       return movieSearchBloc;
     },
     act: (bloc) => bloc.add(const OnQueryChanged(tQuery)),
+    wait: const Duration(milliseconds: 500),
     expect: () => [
       MovieSearchLoading(),
       const MovieSearchError('Server Failure'),

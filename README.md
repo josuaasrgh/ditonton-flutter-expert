@@ -62,3 +62,8 @@ Jika kamu menerapkan modular pada project, Anda dapat memanfaatkan berkas `test.
 ### GitHub Actions CI
 ![GitHub Actions CI](screenshots/2_github_actions_ci.png)
 
+### Firebase Analytics
+![Firebase Analytics](screenshots/3_firebase_analytics.png)
+
+### Firebase Realtime
+![Firebase Realtime](screenshots/4_firebase_realtime.png)

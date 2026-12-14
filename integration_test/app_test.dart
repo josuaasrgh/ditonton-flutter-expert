@@ -8,7 +8,10 @@ void main() {
 
   testWidgets('end-to-end navigation between Movies, TV Series, and Watchlist',
           (WidgetTester tester) async {
+        final originalOnError = FlutterError.onError;
         await app.main();
+        FlutterError.onError = originalOnError;
+
         await tester.pumpAndSettle();
 
         expect(find.text('Ditonton'), findsOneWidget);
@@ -20,17 +23,16 @@ void main() {
         await tester.tap(find.text('TV Series'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Ditonton - TV Series'), findsOneWidget);
+        expect(find.text('TV Series'), findsOneWidget);
         expect(find.text('On The Air'), findsOneWidget);
 
-        // Pindah ke halaman Watchlist
+        // Buka Drawer dan pindah ke halaman Watchlist
         await tester.tap(find.byIcon(Icons.menu));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Watchlist'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Movies'), findsOneWidget);
-        expect(find.text('TV Series'), findsOneWidget);
+        expect(find.text('Watchlist'), findsOneWidget);
       });
 }

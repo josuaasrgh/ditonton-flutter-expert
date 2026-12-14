@@ -32,6 +32,7 @@ class _HomeTvPageState extends State<HomeTvPage> {
   void initState() {
     super.initState();
     Future.microtask(() {
+      if (!mounted) return;
       context.read<OnTheAirTvBloc>().add(FetchOnTheAirTv());
       context.read<PopularTvBloc>().add(FetchPopularTv());
       context.read<TopRatedTvBloc>().add(FetchTopRatedTv());
@@ -41,6 +42,50 @@ class _HomeTvPageState extends State<HomeTvPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: Drawer(
+        child: Column(
+          children: [
+            const UserAccountsDrawerHeader(
+              currentAccountPicture: CircleAvatar(
+                backgroundImage: AssetImage('assets/circle-g.png'),
+              ),
+              accountName: Text('Ditonton'),
+              accountEmail: Text('ditonton@dicoding.com'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.movie),
+              title: const Text('Movies'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushReplacementNamed(context, '/home');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.tv),
+              title: const Text('TV Series'),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.save_alt),
+              title: const Text('Watchlist'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, WATCHLIST_ROUTE);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('About'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, ABOUT_ROUTE);
+              },
+            ),
+          ],
+        ),
+      ),
       appBar: AppBar(
         title: const Text('TV Series'),
         actions: [
